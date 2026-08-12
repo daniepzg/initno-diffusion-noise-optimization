@@ -1,0 +1,78 @@
+Applied research project (LaSalle College, Deep Unsupervised Learning) improving
+semantic alignment between text prompts and Stable Diffusion outputs by optimizing
+the initial latent noise tensor — without retraining the model.
+
+**Team:** Erika Bernal, Daniela Pérez, David Rodriguez · March 2025
+
+## Why this matters
+Diffusion models often fail to fully match what a prompt describes (e.g. missing
+a subject, or blending attributes between two objects). The root cause is often
+the initial noise seed. InitNO uses attention-based feedback to nudge that noise
+into a region of the latent space that produces more accurate results — a
+lightweight, no-retraining fix.
+
+## Approach
+1. **Base model:** Stable Diffusion v1.5 (Diffusers, Hugging Face)
+2. **Latent initialization:** fixed seed / uniform sampling in PyTorch
+3. **Iterative optimization:** attention-based feedback nudges the noise toward
+   a "valid" region of the latent space
+4. **Evaluation:** CLIP score as the alignment metric, tracked at each step
+
+Two configurations were tested — one on GPU with float32 precision and standard
+Gaussian initialization (`v1`), one on CPU with float16 and `torch.empty()`
+initialization for speed (`v2`).
+
+## Results
+| | v1 (GPU, float32) | v2 (CPU, float16) |
+|---|---|---|
+| CLIP score before | 37.63 | 36.76 |
+| CLIP score after | 18.36 ⚠️ | 37.77 |
+
+v2 showed a small, stable improvement. v1's score dropped sharply after
+optimization — we traced this to the `torch.empty()` initialization (uninitialized
+memory) combined with skipping denoising steps in the loop, which introduced
+instability rather than a genuine scoring bug. This is a good example of how a
+speed optimization (skipping steps, using uninitialized tensors) can quietly break
+the thing you're trying to improve.
+
+## Tools
+Python, PyTorch, Hugging Face Diffusers, CLIP, Stable Diffusion v1.5
+
+
+---
+
+# InitNO — Optimisation du bruit initial pour les modèles de diffusion
+
+Projet de recherche appliquée (Collège LaSalle, Apprentissage Non Supervisé Profond)
+améliorant l'alignement sémantique entre les prompts textuels et les sorties de
+Stable Diffusion, en optimisant le tenseur de bruit latent initial — sans
+réentraîner le modèle.
+
+**Équipe :** Erika Bernal, Daniela Pérez, David Rodriguez · Mars 2025
+
+## Pourquoi c'est important
+Les modèles de diffusion échouent souvent à représenter fidèlement un prompt
+(sujet manquant, attributs mélangés entre deux objets). La cause vient souvent
+de la graine de bruit initiale. InitNO utilise une rétroaction basée sur
+l'attention pour orienter ce bruit vers une région de l'espace latent produisant
+des résultats plus fidèles — une solution légère, sans réentraînement.
+
+## Approche
+1. **Modèle de base :** Stable Diffusion v1.5 (Diffusers, Hugging Face)
+2. **Initialisation latente :** graine fixe / échantillonnage uniforme (PyTorch)
+3. **Optimisation itérative :** rétroaction basée sur l'attention
+4. **Évaluation :** score CLIP comme métrique d'alignement
+
+## Résultats
+| | v1 (GPU, float32) | v2 (CPU, float16) |
+|---|---|---|
+| Score CLIP avant | 37,63 | 36,76 |
+| Score CLIP après | 18,36 ⚠️ | 37,77 |
+
+La v2 a montré une amélioration modeste mais stable. La v1 a chuté fortement après
+optimisation — nous avons identifié la cause : l'initialisation `torch.empty()`
+(mémoire non initialisée) combinée à l'omission des étapes de débruitage, plutôt
+qu'un véritable bug de score.
+
+## Outils
+Python, PyTorch, Hugging Face Diffusers, CLIP, Stable Diffusion v1.5
